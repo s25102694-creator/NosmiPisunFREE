@@ -6,3 +6,6 @@ commands:
   free:
     description: Бесплатные награды за наигранное время
     aliases: [rewards, bonus]
+  pisun:
+    description: Настройка зоны для постройки
+    permission: nosmi.pisun.admin
