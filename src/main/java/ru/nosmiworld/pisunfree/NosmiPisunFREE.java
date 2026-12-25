@@ -7,8 +7,10 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -18,20 +20,29 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Listener {
+public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, TabCompleter, Listener {
 
     private final String FREE_TITLE = color("&6&lБесплатные награды (/free)");
     private final String ROULETTE_TITLE = color("&5&lРулетка строителя");
+
+    private final Map<UUID, Location> pos1 = new HashMap<>();
+    private final Map<UUID, Location> pos2 = new HashMap<>();
+
+    private String zoneWorld;
+    private int minX, minY, minZ, maxX, maxY, maxZ;
+    private boolean hasZone = false;
 
     private record Prize(String key, double chance, Material mat, String name, List<String> commands) {}
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        loadZone();
         getServer().getPluginManager().registerEvents(this, this);
         Objects.requireNonNull(getCommand("free")).setExecutor(this);
+        Objects.requireNonNull(getCommand("pisun")).setExecutor(this);
+        Objects.requireNonNull(getCommand("pisun")).setTabCompleter(this);
 
-        // Каждую минуту (1200 тиков) прибавляем 1 минуту онлайна всем игрокам
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 String path = "players." + p.getUniqueId() + ".minutes";
@@ -42,12 +53,105 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
         }, 1200L, 1200L);
     }
 
+    private void loadZone() {
+        if (!getConfig().contains("build-zone.world")) {
+            hasZone = false;
+            return;
+        }
+        zoneWorld = getConfig().getString("build-zone.world");
+        minX = getConfig().getInt("build-zone.minX");
+        minY = getConfig().getInt("build-zone.minY");
+        minZ = getConfig().getInt("build-zone.minZ");
+        maxX = getConfig().getInt("build-zone.maxX");
+        maxY = getConfig().getInt("build-zone.maxY");
+        maxZ = getConfig().getInt("build-zone.maxZ");
+        hasZone = true;
+    }
+
+    private boolean isInsideZone(Location loc) {
+        if (!hasZone || zoneWorld == null || loc.getWorld() == null) return false;
+        if (!loc.getWorld().getName().equals(zoneWorld)) return false;
+        int x = loc.getBlockX();
+        int y = loc.getBlockY();
+        int z = loc.getBlockZ();
+        return x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ;
+    }
+
+    private ItemStack getWand() {
+        ItemStack wand = new ItemStack(Material.STICK);
+        ItemMeta meta = wand.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(color("&d&lВыделялка зоны постройки"));
+            meta.setLore(List.of(
+                    color("&7ЛКМ по блоку — Точка 1"),
+                    color("&7ПКМ по блоку — Точка 2"),
+                    color("&eДалее введи: /pisun set")
+            ));
+            wand.setItemMeta(meta);
+        }
+        return wand;
+    }
+
+    @EventHandler
+    public void onWandClick(PlayerInteractEvent e) {
+        Player p = e.getPlayer();
+        if (!p.hasPermission("nosmi.pisun.admin")) return;
+        ItemStack item = e.getItem();
+        if (item == null || item.getType() != Material.STICK || !item.hasItemMeta()) return;
+        if (!color("&d&lВыделялка зоны постройки").equals(item.getItemMeta().getDisplayName())) return;
+        if (e.getClickedBlock() == null) return;
+
+        e.setCancelled(true);
+        Location loc = e.getClickedBlock().getLocation();
+        if (e.getAction() == Action.LEFT_CLICK_BLOCK) {
+            pos1.put(p.getUniqueId(), loc);
+            p.sendMessage(color("&d[Зона] &fТочка 1 установлена: &e" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ()));
+        } else if (e.getAction() == Action.RIGHT_CLICK_BLOCK) {
+            pos2.put(p.getUniqueId(), loc);
+            p.sendMessage(color("&d[Зона] &fТочка 2 установлена: &e" + loc.getBlockX() + ", " + loc.getBlockY() + ", " + loc.getBlockZ()));
+        }
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player p)) {
             sender.sendMessage("Только для игроков.");
             return true;
         }
+
+        if (command.getName().equalsIgnoreCase("pisun")) {
+            if (args.length == 0) {
+                p.sendMessage(color("&d/pisun wand &7- получить выделялку зоны"));
+                p.sendMessage(color("&d/pisun set &7- сохранить зону для постройки"));
+                return true;
+            }
+            if (args[0].equalsIgnoreCase("wand")) {
+                p.getInventory().addItem(getWand());
+                p.sendMessage(color("&d[Зона] &fВыделите 2 угла зоны ЛКМ и ПКМ, затем введите &e/pisun set"));
+                return true;
+            }
+            if (args[0].equalsIgnoreCase("set")) {
+                Location l1 = pos1.get(p.getUniqueId());
+                Location l2 = pos2.get(p.getUniqueId());
+                if (l1 == null || l2 == null || !Objects.equals(l1.getWorld(), l2.getWorld())) {
+                    p.sendMessage(color("&c[Зона] Сначала выделите обе точки в одном мире!"));
+                    return true;
+                }
+                getConfig().set("build-zone.world", l1.getWorld().getName());
+                getConfig().set("build-zone.minX", Math.min(l1.getBlockX(), l2.getBlockX()));
+                getConfig().set("build-zone.minY", Math.min(l1.getBlockY(), l2.getBlockY()));
+                getConfig().set("build-zone.minZ", Math.min(l1.getBlockZ(), l2.getBlockZ()));
+                getConfig().set("build-zone.maxX", Math.max(l1.getBlockX(), l2.getBlockX()));
+                getConfig().set("build-zone.maxY", Math.max(l1.getBlockY(), l2.getBlockY()));
+                getConfig().set("build-zone.maxZ", Math.max(l1.getBlockZ(), l2.getBlockZ()));
+                saveConfig();
+                loadZone();
+                p.sendMessage(color("&a[Зона] Зона для постройки успешно сохранена!"));
+                return true;
+            }
+            return true;
+        }
+
         openFreeMenu(p);
         return true;
     }
@@ -154,7 +258,11 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
         Block placed = e.getBlockPlaced();
         if (!placed.getType().isSolid()) return;
 
-        if (!checkInvertedT(placed)) return;
+        // Проверяем строго внутри выделенной зоны!
+        if (!isInsideZone(placed.getLocation())) return;
+
+        List<Block> shapeBlocks = findInvertedT(placed);
+        if (shapeBlocks == null) return;
 
         long now = System.currentTimeMillis();
         long cdMillis = getConfig().getLong("build-cooldown-seconds", 3600L) * 1000L;
@@ -166,6 +274,11 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
             return;
         }
 
+        // Очищаем построенные 5 блоков, чтобы зону можно было использовать снова
+        for (Block b : shapeBlocks) {
+            b.setType(Material.AIR);
+        }
+
         getConfig().set("players." + p.getUniqueId() + ".nextBuildRoll", now + cdMillis);
         saveConfig();
 
@@ -173,33 +286,49 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
         startRoulette(p);
     }
 
-    // Проверка перевёрнутой буквы Т из 5 любых твёрдых блоков вокруг поставленного блока
-    private boolean checkInvertedT(Block b) {
+    // Ищем строго изолированную перевёрнутую букву Т (5 блоков + воздух по бокам ствола)
+    private List<Block> findInvertedT(Block b) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -2; dy <= 0; dy++) {
-                // Ось X: основание (dx=-1..1, dy=0) + ствол вверх (dx=0, dy=1..2)
                 Block baseX = b.getRelative(dx, dy, 0);
-                if (isShapeMatch(baseX, true)) return true;
+                List<Block> resX = checkShape(baseX, true);
+                if (resX != null) return resX;
 
-                // Ось Z: основание (dz=-1..1, dy=0) + ствол вверх (dz=0, dy=1..2)
                 Block baseZ = b.getRelative(0, dy, dx);
-                if (isShapeMatch(baseZ, false)) return true;
+                List<Block> resZ = checkShape(baseZ, false);
+                if (resZ != null) return resZ;
             }
         }
-        return false;
+        return null;
     }
 
-    private boolean isShapeMatch(Block centerBase, boolean alongX) {
-        if (!centerBase.getType().isSolid()) return false;
+    private List<Block> checkShape(Block centerBase, boolean alongX) {
+        if (!centerBase.getType().isSolid()) return null;
         Block side1 = alongX ? centerBase.getRelative(-1, 0, 0) : centerBase.getRelative(0, 0, -1);
         Block side2 = alongX ? centerBase.getRelative(1, 0, 0) : centerBase.getRelative(0, 0, 1);
         Block top1 = centerBase.getRelative(0, 1, 0);
         Block top2 = centerBase.getRelative(0, 2, 0);
 
-        return side1.getType().isSolid()
-                && side2.getType().isSolid()
-                && top1.getType().isSolid()
-                && top2.getType().isSolid();
+        // Проверяем, что все 5 блоков твёрдые и находятся внутри зоны
+        List<Block> shape = List.of(centerBase, side1, side2, top1, top2);
+        for (Block sb : shape) {
+            if (!sb.getType().isSolid() || !isInsideZone(sb.getLocation())) return null;
+        }
+
+        // Проверяем, что по бокам от верхних двух блоков и над верхушкой пусто (воздух), чтобы не срабатывало на сплошную стену
+        Block airLeft1 = alongX ? top1.getRelative(-1, 0, 0) : top1.getRelative(0, 0, -1);
+        Block airRight1 = alongX ? top1.getRelative(1, 0, 0) : top1.getRelative(0, 0, 1);
+        Block airLeft2 = alongX ? top2.getRelative(-1, 0, 0) : top2.getRelative(0, 0, -1);
+        Block airRight2 = alongX ? top2.getRelative(1, 0, 0) : top2.getRelative(0, 0, 1);
+        Block airTop = top2.getRelative(0, 1, 0);
+
+        if (!airLeft1.getType().isAir() || !airRight1.getType().isAir()
+                || !airLeft2.getType().isAir() || !airRight2.getType().isAir()
+                || !airTop.getType().isAir()) {
+            return null;
+        }
+
+        return shape;
     }
 
     private void startRoulette(Player p) {
@@ -215,7 +344,6 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
         }
         for (int i = 0; i < 27; i++) inv.setItem(i, glass);
 
-        // Указатели победителя сверху и снизу центрального слота (13)
         ItemStack pointer = new ItemStack(Material.HOPPER);
         ItemMeta pm = pointer.getItemMeta();
         if (pm != null) {
@@ -225,7 +353,6 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
         inv.setItem(4, pointer);
         inv.setItem(22, pointer);
 
-        // Генерируем ленту из 35 призов, победитель будет на позиции 28 (остановится в 13 слоте)
         List<Prize> tape = new ArrayList<>();
         for (int i = 0; i < 35; i++) tape.add(rollWeighted(pool));
         Prize winner = tape.get(28);
@@ -243,7 +370,6 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
                     return;
                 }
                 tickCounter++;
-                // Плавное замедление прокрутки под конец
                 int delay = step < 15 ? 2 : (step < 22 ? 4 : 7);
                 if (tickCounter % delay != 0) return;
 
@@ -262,7 +388,6 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
                 }
                 p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.4f);
 
-                // Останавливаемся, когда 28-й элемент (winner) встаёт ровно в 13-й слот (step = 24)
                 if (step >= 24) {
                     cancel();
                     p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
@@ -305,6 +430,14 @@ public class NosmiPisunFREE extends JavaPlugin implements CommandExecutor, Liste
             if (r <= acc) return p;
         }
         return pool.get(0);
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equalsIgnoreCase("pisun") && args.length == 1) {
+            return List.of("wand", "set");
+        }
+        return Collections.emptyList();
     }
 
     private String color(String s) {
