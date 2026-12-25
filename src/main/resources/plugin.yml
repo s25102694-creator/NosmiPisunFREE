@@ -1,0 +1,8 @@
+name: NosmiPisunFREE
+version: 1.0
+main: ru.nosmiworld.pisunfree.NosmiPisunFREE
+api-version: '1.21'
+commands:
+  free:
+    description: Бесплатные награды за наигранное время
+    aliases: [rewards, bonus]
