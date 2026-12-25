@@ -1,0 +1,162 @@
+build-cooldown-seconds: 3600
+
+# Настройки наград за наигранное время (minutes = сколько минут нужно наиграть)
+time-rewards:
+  15m:
+    slot: 10
+    minutes: 15
+    material: "SUNFLOWER"
+    name: "&e&lНаграда за 15 минут"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e1,500 носмиков"
+      - "&8▸ &a15,000 монет"
+    commands:
+      - "nosmiki дать %player% 1500"
+      - "eco give %player% 15000"
+  45m:
+    slot: 11
+    minutes: 45
+    material: "EMERALD"
+    name: "&a&lНаграда за 45 минут"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e4,500 носмиков"
+      - "&8▸ &a100,000 монет"
+      - "&8▸ &d1x Кейс FreeDonate"
+    commands:
+      - "nosmiki дать %player% 4500"
+      - "eco give %player% 100000"
+      - "case give %player% freedonate 1"
+  90m:
+    slot: 12
+    minutes: 90
+    material: "DIAMOND"
+    name: "&b&lНаграда за 1.5 часа"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e7,500 носмиков"
+      - "&8▸ &a250,000 монет"
+      - "&8▸ &d3x Кейса FreeDonate"
+    commands:
+      - "nosmiki дать %player% 7500"
+      - "eco give %player% 250000"
+      - "case give %player% freedonate 3"
+  3h:
+    slot: 13
+    minutes: 180
+    material: "GOLD_BLOCK"
+    name: "&6&lНаграда за 3 часа"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e15,000 носмиков"
+      - "&8▸ &a500,000 монет"
+      - "&8▸ &d5x Кейсов FreeDonate"
+    commands:
+      - "nosmiki дать %player% 15000"
+      - "eco give %player% 500000"
+      - "case give %player% freedonate 5"
+  6h:
+    slot: 14
+    minutes: 360
+    material: "EMERALD_BLOCK"
+    name: "&2&lНаграда за 6 часов"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e30,000 носмиков"
+      - "&8▸ &a1,000,000 монет"
+      - "&8▸ &6Донат СТРАЖ"
+    commands:
+      - "nosmiki дать %player% 30000"
+      - "eco give %player% 1000000"
+      - "rp user %player% parent add Страж"
+  12h:
+    slot: 15
+    minutes: 720
+    material: "DIAMOND_BLOCK"
+    name: "&3&lНаграда за 12 часов"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e50,000 носмиков"
+      - "&8▸ &a2,500,000 монет"
+      - "&8▸ &5Донат МАГИСТР"
+    commands:
+      - "nosmiki дать %player% 50000"
+      - "eco give %player% 2500000"
+      - "rp user %player% parent add Магистр"
+  24h:
+    slot: 16
+    minutes: 1440
+    material: "NETHERITE_INGOT"
+    name: "&c&lНаграда за 24 часа"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e100,000 носмиков"
+      - "&8▸ &a5,000,000 монет"
+      - "&8▸ &cДонат ФЕЙМ"
+    commands:
+      - "nosmiki дать %player% 100000"
+      - "eco give %player% 5000000"
+      - "rp user %player% parent add Фейм"
+  3d:
+    slot: 21
+    minutes: 4320
+    material: "BEACON"
+    name: "&d&lНаграда за 3 дня"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e250,000 носмиков"
+      - "&8▸ &a15,000,000 монет"
+      - "&8▸ &dДонат НОСМИК"
+    commands:
+      - "nosmiki дать %player% 250000"
+      - "eco give %player% 15000000"
+      - "rp user %player% parent add Носмик"
+  7d:
+    slot: 23
+    minutes: 10080
+    material: "NETHER_STAR"
+    name: "&4&lЛЕГЕНДАРНАЯ НАГРАДА (7 ДНЕЙ)"
+    lore:
+      - "&7Внутри:"
+      - "&8▸ &e500,000 носмиков"
+      - "&8▸ &a50,000,000 монет"
+      - "&8▸ &6&lПривилегия CUSTOM на 7 ДНЕЙ!"
+    commands:
+      - "nosmiki дать %player% 500000"
+      - "eco give %player% 50000000"
+      - "rp user %player% parent addtemp Custom 7d"
+
+# Призы в рулетке за постройку (chance = шанс выпадения)
+roulette-prizes:
+  alchemist:
+    chance: 5.0
+    material: "BREWING_STAND"
+    name: "&5&lДонат АЛХИМИК (5%)"
+    commands:
+      - "rp user %player% parent add Алхимик"
+  freedk3:
+    chance: 10.0
+    material: "ENDER_CHEST"
+    name: "&d&l3x Кейса FreeDonate (10%)"
+    commands:
+      - "case give %player% freedonate 3"
+  nshop_res:
+    chance: 25.0
+    material: "TOTEM_OF_UNDYING"
+    name: "&6&lРесурсы из /nshop (25%)"
+    commands:
+      - "give %player% totem_of_undying 1"
+      - "give %player% enchanted_golden_apple 4"
+  nosmiki_5k:
+    chance: 30.0
+    material: "GOLD_INGOT"
+    name: "&e&l5,000 Носмиков (30%)"
+    commands:
+      - "nosmiki дать %player% 5000"
+  nosmiki_1500:
+    chance: 30.0
+    material: "SUNFLOWER"
+    name: "&e&l1,500 Носмиков (30%)"
+    commands:
+      - "nosmiki дать %player% 1500"
