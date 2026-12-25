@@ -27,7 +27,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 4500"
       - "eco give %player% 100000"
-      - "case give %player% freedonate 1"
+      - "ncase give %player% freedk 1"
   90m:
     slot: 12
     minutes: 90
@@ -55,7 +55,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 15000"
       - "eco give %player% 500000"
-      - "case give %player% freedonate 5"
+      - "ncase give %player% freedk 5"
   6h:
     slot: 14
     minutes: 360
