@@ -69,7 +69,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 30000"
       - "eco give %player% 1000000"
-      - "rp user %player% parent add Страж"
+      - "rp setrank %player% Страж"
   12h:
     slot: 15
     minutes: 720
@@ -83,7 +83,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 50000"
       - "eco give %player% 2500000"
-      - "rp user %player% parent add Магистр"
+      - "rp setrank %player% Магистр"
   24h:
     slot: 16
     minutes: 1440
@@ -97,7 +97,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 100000"
       - "eco give %player% 5000000"
-      - "rp user %player% parent add Фейм"
+      - "rp setrank %player% Фейм"
   3d:
     slot: 21
     minutes: 4320
@@ -111,7 +111,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 250000"
       - "eco give %player% 15000000"
-      - "rp user %player% parent add Носмик"
+      - "rp setrank %player% Носмик"
   7d:
     slot: 23
     minutes: 10080
@@ -125,7 +125,7 @@ time-rewards:
     commands:
       - "nosmiki дать %player% 500000"
       - "eco give %player% 50000000"
-      - "rp user %player% parent addtemp Custom 7d"
+      - "rp settimedrank %player% Custom 7d"
 
 # Призы в рулетке за постройку (chance = шанс выпадения)
 roulette-prizes:
@@ -134,7 +134,7 @@ roulette-prizes:
     material: "BREWING_STAND"
     name: "&5&lДонат АЛХИМИК (5%)"
     commands:
-      - "rp user %player% parent add Алхимик"
+      - "rp setrank %player% Алхимик"
   freedk3:
     chance: 10.0
     material: "ENDER_CHEST"
